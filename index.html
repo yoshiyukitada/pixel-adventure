@@ -12,46 +12,95 @@
 * {
   box-sizing: border-box;
 }
-body {
+
+html, body {
   margin: 0;
-  background: #111;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  touch-action: none;
+  background: #111;
   font-family: monospace;
+  touch-action: none;
+  user-select: none;
 }
+
 canvas {
   display: block;
-  margin: auto;
   width: 100vw !important;
   height: auto !important;
-  max-height: 78vh;
+  max-height: calc(100dvh - 112px);
   object-fit: contain;
+  margin: 0 auto;
   image-rendering: pixelated;
 }
-#controls {
-  display: flex;
-  justify-content: center;
-  gap: 18px;
-  padding: 12px;
-}
-button {
-  border: 3px solid white;
+
+#sound {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  min-width: 90px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 2px solid white;
+  border-radius: 7px;
   background: #222;
   color: white;
-  font: bold 20px monospace;
-  padding: 14px 22px;
-  border-radius: 8px;
-  touch-action: none;
+  font: bold 13px monospace;
 }
+
+#controls {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 7%;
+  z-index: 10;
+  pointer-events: none;
+}
+
+#moveControls {
+  display: flex;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+#jump {
+  pointer-events: auto;
+  min-width: 100px;
+  background: #b32620;
+}
+
+button {
+  min-width: 66px;
+  min-height: 62px;
+  border: 3px solid white;
+  border-radius: 10px;
+  background: #292929;
+  color: white;
+  font: bold 22px monospace;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 button:active {
   background: #e22;
 }
-#sound {
-  position: fixed;
-  top: 8px;
-  right: 8px;
-  font-size: 12px;
-  padding: 8px;
+
+#jump:active {
+  background: #f44;
+}
+
+@media (min-width: 700px) {
+  #controls {
+    max-width: 800px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
 }
 </style>
 </head>
@@ -59,22 +108,27 @@ button:active {
 <body>
 
 <button id="sound">SOUND ON</button>
+
 <div id="controls">
-  <button id="left">◀</button>
+  <div id="moveControls">
+    <button id="left">◀</button>
+    <button id="right">▶</button>
+  </div>
   <button id="jump">JUMP</button>
-  <button id="right">▶</button>
 </div>
 
 <script>
 let player, coins, enemies;
+
 let score = 0;
 let gameState = "start";
 
-let ground = 350;
-let gravity = 0.6;
+const ground = 350;
+const gravity = 0.6;
 
 let audioCtx;
 let soundOn = true;
+
 let bgmTimer = 0;
 let bgmIndex = 0;
 let walkTimer = 0;
@@ -82,7 +136,7 @@ let walkTimer = 0;
 let moveLeft = false;
 let moveRight = false;
 
-let melody = [
+const melody = [
   523,659,784,659,
   698,784,880,698,
   659,523,587,784,
@@ -91,6 +145,7 @@ let melody = [
 
 function setup() {
   createCanvas(800,450);
+  pixelDensity(1);
   noSmooth();
   textFont("monospace");
   resetGame();
@@ -98,20 +153,28 @@ function setup() {
 
 function resetGame() {
   player = {
-    x:80,y:ground-48,
-    w:32,h:48,
-    vx:0,vy:0,
+    x:80,
+    y:ground-48,
+    w:32,
+    h:48,
+    vx:0,
+    vy:0,
     onGround:true,
     direction:1
   };
 
   coins = [];
   enemies = [];
+
   score = 0;
   gameState = "start";
+
   bgmIndex = 0;
   bgmTimer = 0;
   walkTimer = 0;
+
+  moveLeft = false;
+  moveRight = false;
 
   for(let i=0;i<7;i++) {
     coins.push({
@@ -122,10 +185,15 @@ function resetGame() {
   }
 
   enemies.push({
-    x:500,y:ground-32,vx:1.5
+    x:500,
+    y:ground-32,
+    vx:1.5
   });
+
   enemies.push({
-    x:700,y:ground-32,vx:-1.5
+    x:700,
+    y:ground-32,
+    vx:-1.5
   });
 }
 
@@ -140,7 +208,10 @@ function draw() {
     updateEnemies();
     checkCoins();
 
-    if(gameState==="playing") checkEnemies();
+    if(gameState==="playing") {
+      checkEnemies();
+    }
+
     playBGM();
   }
 
@@ -154,18 +225,28 @@ function draw() {
   textSize(24);
   textAlign(LEFT);
   text("SCORE: "+score,20,35);
+
   noStroke();
 
   if(gameState==="start") {
-    drawMessage("PIXEL ADVENTURE","TAP / SPACE TO START");
+    drawMessage(
+      "PIXEL ADVENTURE",
+      "TAP / SPACE TO START"
+    );
   }
 
   if(gameState==="over") {
-    drawMessage("GAME OVER","TAP / R TO RESTART");
+    drawMessage(
+      "GAME OVER",
+      "TAP / R TO RESTART"
+    );
   }
 
   if(gameState==="clear") {
-    drawMessage("GAME CLEAR!","TAP / R TO PLAY AGAIN");
+    drawMessage(
+      "GAME CLEAR!",
+      "TAP / R TO PLAY AGAIN"
+    );
   }
 }
 
@@ -180,6 +261,7 @@ function drawMessage(title,subtitle) {
 
   textSize(20);
   text(subtitle,width/2,240);
+
   textAlign(LEFT);
 }
 
@@ -189,6 +271,7 @@ function drawBackground() {
   fill(255);
   rect(100,70,100,30);
   rect(120,50,60,30);
+
   rect(450,100,120,30);
   rect(480,80,60,30);
 
@@ -207,6 +290,7 @@ function drawGround() {
   rect(0,ground+20,width,100);
 
   fill(120,70,30);
+
   for(let x=0;x<width;x+=40) {
     rect(x,ground+30,20,10);
   }
@@ -233,6 +317,7 @@ function updatePlayer() {
   }
 
   player.x+=player.vx;
+
   player.vy+=gravity;
   player.y+=player.vy;
 
@@ -242,11 +327,16 @@ function updatePlayer() {
     player.onGround=true;
   }
 
-  player.x=constrain(player.x,0,width-player.w);
+  player.x=constrain(
+    player.x,
+    0,
+    width-player.w
+  );
 }
 
 function drawPlayer() {
   push();
+
   translate(player.x,player.y);
 
   if(player.direction===-1) {
@@ -256,24 +346,30 @@ function drawPlayer() {
 
   noStroke();
 
+  // 帽子
   fill(230,30,20);
   rect(6,0,20,6);
   rect(2,6,30,4);
 
+  // 顔
   fill(255,180,100);
   rect(8,10,20,12);
   rect(24,14,8,5);
 
+  // 髪
   fill(130,100,30);
   rect(4,10,6,12);
   rect(10,10,8,4);
 
+  // 目
   fill(50);
   rect(22,12,3,5);
 
+  // 服
   fill(230,30,20);
   rect(8,23,18,16);
 
+  // 腕
   fill(255,180,100);
 
   if(!player.onGround) {
@@ -284,6 +380,7 @@ function drawPlayer() {
     rect(25,25,7,10);
   }
 
+  // 足
   fill(130,100,30);
 
   if(!player.onGround) {
@@ -305,6 +402,7 @@ function drawCoins() {
     if(!coin.collected) {
       stroke(255,150,0);
       strokeWeight(2);
+
       fill(255,220,0);
       ellipse(coin.x,coin.y,18,18);
 
@@ -319,10 +417,15 @@ function checkCoins() {
   for(let coin of coins) {
     if(!coin.collected) {
       let nx=constrain(
-        coin.x,player.x,player.x+player.w
+        coin.x,
+        player.x,
+        player.x+player.w
       );
+
       let ny=constrain(
-        coin.y,player.y,player.y+player.h
+        coin.y,
+        player.y,
+        player.y+player.h
       );
 
       if(dist(nx,ny,coin.x,coin.y)<9) {
@@ -386,7 +489,7 @@ function checkEnemies() {
   }
 }
 
-// AUDIO
+// ===== AUDIO =====
 
 function initAudio() {
   if(!audioCtx) {
@@ -401,10 +504,16 @@ function initAudio() {
   }
 }
 
-function playSound(freq,duration,type="square",volume=0.1) {
+function playSound(
+  freq,
+  duration,
+  type="square",
+  volume=0.1
+) {
   if(!soundOn||!audioCtx||freq<=0) return;
 
   let now=audioCtx.currentTime;
+
   let osc=audioCtx.createOscillator();
   let gain=audioCtx.createGain();
 
@@ -412,8 +521,10 @@ function playSound(freq,duration,type="square",volume=0.1) {
   osc.frequency.setValueAtTime(freq,now);
 
   gain.gain.setValueAtTime(volume,now);
+
   gain.gain.exponentialRampToValueAtTime(
-    0.001,now+duration
+    0.001,
+    now+duration
   );
 
   osc.connect(gain);
@@ -427,7 +538,9 @@ function playBGM() {
   if(millis()-bgmTimer>220) {
     let note=melody[bgmIndex];
 
-    if(note>0) playSound(note,0.16,"square",0.025);
+    if(note>0) {
+      playSound(note,0.16,"square",0.025);
+    }
 
     bgmIndex=(bgmIndex+1)%melody.length;
     bgmTimer=millis();
@@ -440,32 +553,44 @@ function walkSound() {
 
 function jumpSound() {
   playSound(500,0.12);
-  setTimeout(()=>playSound(750,0.12),80);
+
+  setTimeout(()=>{
+    playSound(750,0.12);
+  },80);
 }
 
 function coinSound() {
   playSound(900,0.1);
-  setTimeout(()=>playSound(1200,0.2),100);
+
+  setTimeout(()=>{
+    playSound(1200,0.2);
+  },100);
 }
 
 function gameOverSound() {
   playSound(300,0.3,"sawtooth");
-  setTimeout(()=>playSound(150,0.5,"sawtooth"),300);
+
+  setTimeout(()=>{
+    playSound(150,0.5,"sawtooth");
+  },300);
 }
 
 function startSound() {
   playSound(400,0.1);
+
   setTimeout(()=>playSound(600,0.1),120);
   setTimeout(()=>playSound(800,0.2),240);
 }
 
 function clearSound() {
   [523,659,784,1046,1318].forEach((n,i)=>{
-    setTimeout(()=>playSound(n,0.3,"square",0.12),i*180);
+    setTimeout(()=>{
+      playSound(n,0.3,"square",0.12);
+    },i*180);
   });
 }
 
-// CONTROL
+// ===== GAME CONTROL =====
 
 function startGame() {
   initAudio();
@@ -473,7 +598,10 @@ function startGame() {
   if(gameState==="start") {
     gameState="playing";
     startSound();
-  } else if(gameState==="over"||gameState==="clear") {
+  } else if(
+    gameState==="over"||
+    gameState==="clear"
+  ) {
     resetGame();
     gameState="playing";
     startSound();
@@ -483,17 +611,12 @@ function startGame() {
 function jump() {
   initAudio();
 
-  if(gameState==="start") {
+  if(gameState!=="playing") {
     startGame();
     return;
   }
 
-  if(gameState==="over"||gameState==="clear") {
-    startGame();
-    return;
-  }
-
-  if(player.onGround&&gameState==="playing") {
+  if(player.onGround) {
     player.vy=-12;
     player.onGround=false;
     jumpSound();
@@ -507,61 +630,102 @@ function keyPressed() {
   }
 
   if(key==="r"||key==="R") {
-    resetGame();
     initAudio();
+    resetGame();
     gameState="playing";
     startSound();
     return false;
   }
 
   if(key===" ") {
-    if(gameState!=="playing") startGame();
-    else jump();
+    if(gameState!=="playing") {
+      startGame();
+    } else {
+      jump();
+    }
+
     return false;
   }
 
-  if(keyCode===LEFT_ARROW||keyCode===RIGHT_ARROW) {
+  if(
+    keyCode===LEFT_ARROW||
+    keyCode===RIGHT_ARROW
+  ) {
     return false;
   }
 }
 
-function mousePressed() {
-  if(mouseY<height-30 && gameState!=="playing") {
-    startGame();
-  }
-}
+// ===== TOUCH CONTROLS =====
 
-function toggleSound() {
-  soundOn=!soundOn;
-  document.getElementById("sound").textContent=
-    soundOn?"SOUND ON":"SOUND OFF";
-}
-
-// TOUCH BUTTONS
-
-function bindHold(id,callback,setRelease) {
+function bindHold(id,press,release) {
   const el=document.getElementById(id);
 
   el.addEventListener("pointerdown",e=>{
     e.preventDefault();
+    e.stopPropagation();
     initAudio();
-    callback();
+    press();
   });
 
-  if(setRelease) {
-    el.addEventListener("pointerup",setRelease);
-    el.addEventListener("pointerleave",setRelease);
-    el.addEventListener("pointercancel",setRelease);
+  el.addEventListener("pointerup",e=>{
+    e.preventDefault();
+    if(release) release();
+  });
+
+  el.addEventListener("pointerleave",()=>{
+    if(release) release();
+  });
+
+  el.addEventListener("pointercancel",()=>{
+    if(release) release();
+  });
+}
+
+bindHold(
+  "left",
+  ()=>moveLeft=true,
+  ()=>moveLeft=false
+);
+
+bindHold(
+  "right",
+  ()=>moveRight=true,
+  ()=>moveRight=false
+);
+
+bindHold(
+  "jump",
+  ()=>jump()
+);
+
+function toggleSound() {
+  soundOn=!soundOn;
+
+  document.getElementById("sound").textContent=
+    soundOn?"SOUND ON":"SOUND OFF";
+
+  if(soundOn) {
+    initAudio();
+    playSound(700,0.12);
   }
 }
 
-bindHold("left",()=>moveLeft=true,()=>moveLeft=false);
-bindHold("right",()=>moveRight=true,()=>moveRight=false);
-bindHold("jump",jump);
-
 document.getElementById("sound").addEventListener(
-  "click",toggleSound
+  "pointerdown",
+  e=>{
+    e.preventDefault();
+    e.stopPropagation();
+    toggleSound();
+  }
 );
+
+// 画面タップでスタート
+function touchStarted() {
+  if(gameState!=="playing") {
+    startGame();
+  }
+  return false;
+}
 
 </script>
 </body>
